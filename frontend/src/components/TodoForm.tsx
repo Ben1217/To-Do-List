@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent, type Ref } from "react";
 import {
   DESCRIPTION_MAX_LENGTH,
   TITLE_MAX_LENGTH,
@@ -12,10 +12,12 @@ interface TodoFormProps {
   onCreate: (input: NewTodo) => Promise<boolean>;
   /** Blocks adding (typing still works), e.g. until the list has loaded. */
   disabled: boolean;
+  /** Lets the list move focus to the Title field, e.g. after the last to-do is deleted. */
+  titleInputRef?: Ref<HTMLInputElement>;
 }
 
 /** The form that adds a to-do. Keeps what was typed when adding fails. */
-export function TodoForm({ onCreate, disabled }: TodoFormProps) {
+export function TodoForm({ onCreate, disabled, titleInputRef }: TodoFormProps) {
   const titleId = useId();
   const descriptionId = useId();
   const [title, setTitle] = useState("");
@@ -52,6 +54,7 @@ export function TodoForm({ onCreate, disabled }: TodoFormProps) {
           Title
         </label>
         <input
+          ref={titleInputRef}
           id={titleId}
           className={styles.input}
           value={title}

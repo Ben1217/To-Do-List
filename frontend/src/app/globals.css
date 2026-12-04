@@ -5,10 +5,14 @@
   --muted: #525252;
   --border: #e5e5e5;
   --input-border: #8f8f8f;
+  --surface-hover: #f0f0f0;
   --accent: #1d4ed8;
+  --accent-hover: #1e40af;
   --accent-contrast: #ffffff;
   --danger: #b91c1c;
   --danger-surface: #fef2f2;
+  /* Shared timing for hover and press feedback. */
+  --duration-fast: 150ms;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -19,7 +23,9 @@
     --muted: #a3a3a3;
     --border: #2e2e2e;
     --input-border: #737373;
+    --surface-hover: #262626;
     --accent: #93c5fd;
+    --accent-hover: #bfdbfe;
     --accent-contrast: #0a0a0a;
     --danger: #fca5a5;
     --danger-surface: #2a1215;

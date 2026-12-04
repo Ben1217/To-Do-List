@@ -147,11 +147,13 @@ backend/
 ```text
 frontend/src/
 ├── app/                # layout and the single page
-├── components/         # TodoApp (state and API calls), TodoForm, TodoItem, TodoEditForm
+├── components/         # TodoApp (state and API calls), TodoForm, TodoItem, TodoEditForm,
+│                       # DeleteConfirmation
 └── lib/
     ├── graphql.ts      # small fetch-based GraphQL client with readable errors
     ├── todos.ts        # the queries and mutations, with checks on what the API returns
-    └── todo-input.ts   # turns form input into API input (trimming, only changed fields)
+    ├── todo-input.ts   # turns form input into API input (trimming, only changed fields)
+    └── focus.ts        # keeps keyboard focus in place when controls or to-dos disappear
 ```
 
 - Four operations don't need a GraphQL client library, so the UI sends them with `fetch`.
@@ -159,6 +161,13 @@ frontend/src/
   already deleted elsewhere, the UI removes it from the list and says so.
 - New to-dos can be added once the list has loaded. If loading fails, the page offers to
   try again.
+- Deleting asks first, because it can't be undone. Keep is focused, and it sits where the
+  Delete button was, so a double-click doesn't delete.
+- Keyboard and screen reader use: after editing or cancelling, focus returns to the
+  to-do's button. After a deletion it moves to the next to-do, or to the Title field
+  when none are left. Changes to the remaining count are announced.
+- Light and dark themes follow the system setting, with WCAG AA contrast in both. On touch
+  screens, buttons and fields are 44px tall and checkboxes 24px.
 
 ## Tests and checks
 

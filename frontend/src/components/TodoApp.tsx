@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { useFocusAfterRemoval } from "@/lib/focus";
 import { GraphQLRequestError } from "@/lib/graphql";
 import {
   createTodo,
@@ -43,6 +44,9 @@ export function TodoApp() {
   // Bumped by "Try again" to run the loading effect once more.
   const [loadRequest, setLoadRequest] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const titleInputRef = useRef<HTMLInputElement>(null);
+  const focusAfterRemoval = useFocusAfterRemoval(listRef, titleInputRef);
 
   useEffect(() => {
     let active = true;
@@ -71,8 +75,10 @@ export function TodoApp() {
     setLoadRequest((count) => count + 1);
   }
 
-  const removeFromList = (id: number): void =>
+  const removeFromList = (id: number): void => {
+    focusAfterRemoval(todos.findIndex((todo) => todo.id === id));
     setTodos((current) => current.filter((todo) => todo.id !== id));
+  };
 
   /**
    * Runs one API call: applies its result, or shows why it failed. Resolves to
@@ -131,16 +137,16 @@ export function TodoApp() {
         <h1 id={headingId} className={styles.heading}>
           To-do list
         </h1>
-        {todos.length > 0 && (
-          <p className={styles.count}>
-            {`${remaining} of ${todos.length} remaining`}
-          </p>
-        )}
+        {/* Always rendered, so screen readers announce each change to the count. */}
+        <p role="status" className={styles.count}>
+          {todos.length > 0 ? `${remaining} of ${todos.length} remaining` : ""}
+        </p>
       </header>
 
       <TodoForm
         onCreate={handleCreate}
         disabled={loadState.status !== "loaded"}
+        titleInputRef={titleInputRef}
       />
 
       {error !== null && (
@@ -177,7 +183,7 @@ export function TodoApp() {
       )}
 
       {todos.length > 0 && (
-        <ul className={styles.list}>
+        <ul ref={listRef} className={styles.list}>
           {todos.map((todo) => (
             <TodoItem
               key={todo.id}

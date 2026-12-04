@@ -1,5 +1,7 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { isFocusLost } from "@/lib/focus";
 import type { Todo, TodoChanges } from "@/lib/todos";
+import { DeleteConfirmation } from "./DeleteConfirmation";
 import styles from "./TodoApp.module.css";
 import { TodoEditForm } from "./TodoEditForm";
 
@@ -10,11 +12,32 @@ interface TodoItemProps {
   onDelete: (id: number) => Promise<boolean>;
 }
 
-/** One to-do in the list: tick it off, edit it or delete it. */
+type Mode = "viewing" | "editing" | "confirmingDelete";
+
+/** One to-do in the list: tick it off, edit it or delete it (after confirming). */
 export function TodoItem({ todo, onUpdate, onDelete }: TodoItemProps) {
   const checkboxId = useId();
-  const [editing, setEditing] = useState(false);
+  const [mode, setMode] = useState<Mode>("viewing");
   const [busy, setBusy] = useState(false);
+  const editButtonRef = useRef<HTMLButtonElement>(null);
+  const deleteButtonRef = useRef<HTMLButtonElement>(null);
+  const previousMode = useRef<Mode>("viewing");
+
+  // Closing the edit form or the delete question removes the focused control,
+  // so focus returns to the button that opened it.
+  useEffect(() => {
+    const leftMode = previousMode.current;
+    previousMode.current = mode;
+
+    if (mode !== "viewing" || !isFocusLost()) {
+      return;
+    }
+    if (leftMode === "editing") {
+      editButtonRef.current?.focus();
+    } else if (leftMode === "confirmingDelete") {
+      deleteButtonRef.current?.focus();
+    }
+  }, [mode]);
 
   /** Runs one API call with this to-do's controls disabled until it settles. */
   async function run(call: () => Promise<boolean>): Promise<boolean> {
@@ -28,18 +51,26 @@ export function TodoItem({ todo, onUpdate, onDelete }: TodoItemProps) {
     const unchanged = Object.keys(changes).length === 0;
 
     if (unchanged || (await run(() => onUpdate(todo.id, changes)))) {
-      setEditing(false);
+      setMode("viewing");
     }
   }
 
-  if (editing) {
+  async function confirmDelete(): Promise<void> {
+    // Once deleted, this to-do leaves the list. If deleting failed, show the
+    // Delete button again so it can be retried.
+    if (!(await run(() => onDelete(todo.id)))) {
+      setMode("viewing");
+    }
+  }
+
+  if (mode === "editing") {
     return (
       <li className={styles.item}>
         <TodoEditForm
           todo={todo}
           saving={busy}
           onSave={save}
-          onCancel={() => setEditing(false)}
+          onCancel={() => setMode("viewing")}
         />
       </li>
     );
@@ -65,26 +96,37 @@ export function TodoItem({ todo, onUpdate, onDelete }: TodoItemProps) {
           <p className={styles.description}>{todo.description}</p>
         )}
       </div>
-      <div className={styles.actions}>
-        <button
-          type="button"
-          className={styles.button}
-          aria-label={`Edit "${todo.title}"`}
-          disabled={busy}
-          onClick={() => setEditing(true)}
-        >
-          Edit
-        </button>
-        <button
-          type="button"
-          className={styles.dangerButton}
-          aria-label={`Delete "${todo.title}"`}
-          disabled={busy}
-          onClick={() => void run(() => onDelete(todo.id))}
-        >
-          Delete
-        </button>
-      </div>
+      {mode === "confirmingDelete" ? (
+        <DeleteConfirmation
+          title={todo.title}
+          busy={busy}
+          onConfirm={() => void confirmDelete()}
+          onKeep={() => setMode("viewing")}
+        />
+      ) : (
+        <div className={styles.actions}>
+          <button
+            ref={editButtonRef}
+            type="button"
+            className={styles.button}
+            aria-label={`Edit "${todo.title}"`}
+            disabled={busy}
+            onClick={() => setMode("editing")}
+          >
+            Edit
+          </button>
+          <button
+            ref={deleteButtonRef}
+            type="button"
+            className={styles.dangerButton}
+            aria-label={`Delete "${todo.title}"`}
+            disabled={busy}
+            onClick={() => setMode("confirmingDelete")}
+          >
+            Delete
+          </button>
+        </div>
+      )}
     </li>
   );
 }
