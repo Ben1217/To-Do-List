@@ -2,6 +2,12 @@
 export const GRAPHQL_URL =
   process.env.NEXT_PUBLIC_GRAPHQL_URL || "http://localhost:4000/graphql";
 
+/**
+ * How long to wait for the API before giving up, so a request that never
+ * comes back can't leave the screen waiting for ever.
+ */
+export const REQUEST_TIMEOUT_MS = 15_000;
+
 /** A failed call to the to-do API, with the GraphQL error code when the API sent one. */
 export class GraphQLRequestError extends Error {
   readonly code: string | undefined;
@@ -24,6 +30,19 @@ function unexpectedResponse(status: number): GraphQLRequestError {
     `The to-do API sent an unexpected response (HTTP ${status}).`,
   );
 }
+
+/**
+ * True for the error fetch gives when REQUEST_TIMEOUT_MS runs out. Checked by
+ * name, because the DOMException class can differ between environments.
+ */
+function isTimeout(error: unknown): boolean {
+  return isObject(error) && error.name === "TimeoutError";
+}
+
+const tooSlow = (): GraphQLRequestError =>
+  new GraphQLRequestError(
+    "The to-do API took too long to answer. Please try again.",
+  );
 
 /** The first error in a GraphQL "errors" list, or undefined when there is none. */
 function firstError(errors: unknown): GraphQLRequestError | undefined {
@@ -50,8 +69,8 @@ async function readBody(response: Response): Promise<JsonObject> {
 
   try {
     body = await response.json();
-  } catch {
-    throw unexpectedResponse(response.status);
+  } catch (error) {
+    throw isTimeout(error) ? tooSlow() : unexpectedResponse(response.status);
   }
 
   if (!isObject(body)) {
@@ -77,11 +96,14 @@ export async function graphqlRequest(
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ query, variables }),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
-  } catch {
-    throw new GraphQLRequestError(
-      `Could not reach the to-do API at ${GRAPHQL_URL}. Is the backend running?`,
-    );
+  } catch (error) {
+    throw isTimeout(error)
+      ? tooSlow()
+      : new GraphQLRequestError(
+          `Could not reach the to-do API at ${GRAPHQL_URL}. Is the backend running?`,
+        );
   }
 
   const body = await readBody(response);

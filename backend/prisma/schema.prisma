@@ -10,11 +10,65 @@ datasource db {
   provider = "sqlite"
 }
 
-model Todo {
-  id          Int      @id @default(autoincrement())
+// Enum-like columns (status, priority, color) are stored as text. The GraphQL
+// schema declares the allowed values, and the services check them again.
+
+model Category {
+  id        Int            @id @default(autoincrement())
+  name      String         @unique
+  color     String         @default("BLUE")
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  tasks     Task[]
+  templates TaskTemplate[]
+}
+
+model Task {
+  id          Int       @id @default(autoincrement())
   title       String
   description String?
-  completed   Boolean  @default(false)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  status      String    @default("PENDING")
+  priority    String    @default("MEDIUM")
+  /// A calendar day as YYYY-MM-DD, so a deadline never shifts between time zones.
+  dueDate     String?
+  /// The user's own order: lower numbers come first.
+  position    Int       @default(0)
+  completedAt DateTime?
+  /// Set when the task is deleted; it can be restored until it is purged.
+  deletedAt   DateTime?
+  categoryId  Int?
+  category    Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  subtasks    Subtask[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([deletedAt, position])
+  @@index([categoryId])
+}
+
+model Subtask {
+  id        Int      @id @default(autoincrement())
+  title     String
+  completed Boolean  @default(false)
+  position  Int      @default(0)
+  taskId    Int
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([taskId, position])
+}
+
+model TaskTemplate {
+  id          Int       @id @default(autoincrement())
+  name        String    @unique
+  title       String
+  description String?
+  priority    String    @default("MEDIUM")
+  categoryId  Int?
+  category    Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  /// The titles of the template's steps, as a JSON array of strings.
+  subtasks    String    @default("[]")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 }

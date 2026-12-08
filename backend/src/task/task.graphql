@@ -1,0 +1,99 @@
+"Where a task is in its life cycle."
+enum TaskStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+}
+
+"How important a task is."
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+"One step of a task."
+type Subtask {
+  id: Int!
+  title: String!
+  completed: Boolean!
+}
+
+"Something to do."
+type Task {
+  id: Int!
+  title: String!
+  "Notes and details, or null when there are none."
+  description: String
+  status: TaskStatus!
+  priority: Priority!
+  "The day the task is due, or null when it has no deadline."
+  dueDate: LocalDate
+  categoryId: Int
+  category: Category
+  "The task's steps, in order."
+  subtasks: [Subtask!]!
+  "The user's own order: lower numbers come first."
+  position: Int!
+  "When the task was completed, or null unless its status is COMPLETED."
+  completedAt: DateTime
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+input CreateTaskInput {
+  "1 to 200 characters; surrounding whitespace is trimmed."
+  title: String!
+  "Up to 2000 characters; an empty value is stored as null."
+  description: String
+  status: TaskStatus = PENDING
+  priority: Priority = MEDIUM
+  dueDate: LocalDate
+  "The id of an existing category, or null for none."
+  categoryId: Int
+  "Titles of steps to add, in order: at most 50, each 1 to 200 characters."
+  subtasks: [String!]
+}
+
+"Only the fields you send are changed. Send null to clear description, dueDate or categoryId."
+input UpdateTaskInput {
+  title: String
+  description: String
+  status: TaskStatus
+  priority: Priority
+  dueDate: LocalDate
+  categoryId: Int
+}
+
+"Only the fields you send are changed."
+input UpdateSubtaskInput {
+  title: String
+  completed: Boolean
+}
+
+type Query {
+  "Every task that has not been deleted, in the user's own order."
+  tasks: [Task!]!
+  "One task by id, or null when no task has that id (or it was deleted)."
+  task(id: Int!): Task
+}
+
+type Mutation {
+  createTask(input: CreateTaskInput!): Task!
+  "Fails with NOT_FOUND when no task has that id."
+  updateTask(id: Int!, input: UpdateTaskInput!): Task!
+  "Completes a pending or in-progress task, or reopens a completed task as pending."
+  toggleTask(id: Int!): Task!
+  "Deletes a task and returns it. restoreTask can bring it back for at least 24 hours: tasks deleted longer ago are removed for good the next time a task is deleted."
+  deleteTask(id: Int!): Task!
+  "Brings back a deleted task, for example to undo deleteTask."
+  restoreTask(id: Int!): Task!
+  "Puts the given tasks in that order and returns every task in the new order."
+  reorderTasks(ids: [Int!]!): [Task!]!
+  "Adds a step to the end of a task and returns the task."
+  addSubtask(taskId: Int!, title: String!): Task!
+  "Changes a step and returns its task."
+  updateSubtask(id: Int!, input: UpdateSubtaskInput!): Task!
+  "Removes a step and returns its task."
+  deleteSubtask(id: Int!): Task!
+}

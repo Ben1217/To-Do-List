@@ -2,11 +2,13 @@ import { ApolloServerPluginLandingPageLocalDefault } from '@apollo/server/plugin
 import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
 import { Module } from '@nestjs/common';
 import { GraphQLModule } from '@nestjs/graphql';
-import { DateTimeResolver } from 'graphql-scalars';
+import { DateTimeResolver, LocalDateResolver } from 'graphql-scalars';
 import { join } from 'node:path';
 import { formatGraphQLError } from './common/format-graphql-error';
+import { CategoryModule } from './category/category.module';
 import { PrismaModule } from './prisma/prisma.module';
-import { TodoModule } from './todo/todo.module';
+import { TaskModule } from './task/task.module';
+import { TemplateModule } from './template/template.module';
 
 const isProduction = process.env.NODE_ENV === 'production';
 
@@ -16,7 +18,7 @@ const isProduction = process.env.NODE_ENV === 'production';
       driver: ApolloDriver,
       // Schema first: the API is defined by the .graphql files next to each resolver.
       typePaths: [join(__dirname, '**/*.graphql')],
-      resolvers: { DateTime: DateTimeResolver },
+      resolvers: { DateTime: DateTimeResolver, LocalDate: LocalDateResolver },
       // Our formatter maps every client HttpException (404 included) to a code
       // and hides unexpected errors; the driver's built-in mapping is narrower.
       autoTransformHttpErrors: false,
@@ -30,7 +32,9 @@ const isProduction = process.env.NODE_ENV === 'production';
         : [ApolloServerPluginLandingPageLocalDefault()],
     }),
     PrismaModule,
-    TodoModule,
+    TaskModule,
+    CategoryModule,
+    TemplateModule,
   ],
 })
 export class AppModule {}

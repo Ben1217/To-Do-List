@@ -12,7 +12,7 @@ export default defineConfig({
     unstubGlobals: true,
     coverage: {
       provider: "v8",
-      include: ["src/lib", "src/components"],
+      include: ["src/lib", "src/components", "src/state"],
       thresholds: { statements: 80, branches: 80, functions: 80, lines: 80 },
     },
   },

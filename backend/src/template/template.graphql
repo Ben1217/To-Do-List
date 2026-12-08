@@ -1,0 +1,39 @@
+"A reusable starting point for new tasks, such as a weekly review checklist."
+type TaskTemplate {
+  id: Int!
+  "What the template is called in the list of templates."
+  name: String!
+  "The title a task made from this template starts with."
+  title: String!
+  description: String
+  priority: Priority!
+  categoryId: Int
+  "The titles of the steps a task made from this template starts with."
+  subtasks: [String!]!
+  createdAt: DateTime!
+}
+
+input CreateTaskTemplateInput {
+  "1 to 60 characters, unique regardless of upper or lower case."
+  name: String!
+  "1 to 200 characters."
+  title: String!
+  "Up to 2000 characters."
+  description: String
+  priority: Priority = MEDIUM
+  categoryId: Int
+  "At most 50 step titles, each 1 to 200 characters."
+  subtasks: [String!]
+}
+
+type Query {
+  "Every task template, in alphabetical order."
+  taskTemplates: [TaskTemplate!]!
+}
+
+type Mutation {
+  "Fails with CONFLICT when a template already has that name."
+  createTaskTemplate(input: CreateTaskTemplateInput!): TaskTemplate!
+  "Fails with NOT_FOUND when no template has that id."
+  deleteTaskTemplate(id: Int!): TaskTemplate!
+}

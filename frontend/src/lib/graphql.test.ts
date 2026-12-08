@@ -1,5 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
-import { GRAPHQL_URL, GraphQLRequestError, graphqlRequest } from "./graphql";
+import {
+  GRAPHQL_URL,
+  GraphQLRequestError,
+  graphqlRequest,
+  REQUEST_TIMEOUT_MS,
+} from "./graphql";
+
+/** The error fetch gives when the time limit runs out. */
+const timedOut = (): DOMException =>
+  new DOMException("The operation timed out.", "TimeoutError");
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -25,7 +34,36 @@ describe("graphqlRequest", () => {
         query: "query { todos { id } }",
         variables: { id: 1 },
       }),
+      signal: expect.any(AbortSignal),
     });
+  });
+
+  it("stops waiting for the API after a time limit", async () => {
+    const timeout = vi.spyOn(AbortSignal, "timeout");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse({ data: {} })));
+
+    await graphqlRequest("query { todos { id } }");
+
+    expect(timeout).toHaveBeenCalledWith(REQUEST_TIMEOUT_MS);
+    timeout.mockRestore();
+  });
+
+  it("explains when the API takes too long to answer", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(timedOut()));
+
+    await expect(graphqlRequest("query { todos { id } }")).rejects.toThrow(
+      /took too long to answer/i,
+    );
+  });
+
+  it("explains when the answer stops arriving part way", async () => {
+    const stalled = jsonResponse({ data: {} });
+    vi.spyOn(stalled, "json").mockRejectedValue(timedOut());
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(stalled));
+
+    await expect(graphqlRequest("query { todos { id } }")).rejects.toThrow(
+      /took too long to answer/i,
+    );
   });
 
   it("throws the first GraphQL error with its code", async () => {

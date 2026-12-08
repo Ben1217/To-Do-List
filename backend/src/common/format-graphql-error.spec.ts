@@ -39,11 +39,11 @@ describe('formatGraphQLError', () => {
 
   it('reports a NotFoundException as NOT_FOUND with its message', () => {
     const [formatted, error] = resolverFailure(
-      new NotFoundException('No to-do has id 7.'),
+      new NotFoundException('No task has id 7.'),
     );
 
     expect(formatGraphQLError(formatted, error)).toEqual({
-      message: 'No to-do has id 7.',
+      message: 'No task has id 7.',
       path: PATH,
       locations: LOCATIONS,
       extensions: { code: 'NOT_FOUND' },

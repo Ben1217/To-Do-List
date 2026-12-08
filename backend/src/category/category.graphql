@@ -1,0 +1,46 @@
+"The colour shown next to a category."
+enum CategoryColor {
+  GRAY
+  RED
+  ORANGE
+  GREEN
+  TEAL
+  BLUE
+  PURPLE
+  PINK
+}
+
+"A group of tasks, such as Work or Shopping."
+type Category {
+  id: Int!
+  name: String!
+  color: CategoryColor!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+input CreateCategoryInput {
+  "1 to 40 characters, unique regardless of upper or lower case."
+  name: String!
+  color: CategoryColor = BLUE
+}
+
+"Only the fields you send are changed."
+input UpdateCategoryInput {
+  name: String
+  color: CategoryColor
+}
+
+type Query {
+  "Every category, in alphabetical order."
+  categories: [Category!]!
+}
+
+type Mutation {
+  "Fails with CONFLICT when a category already has that name."
+  createCategory(input: CreateCategoryInput!): Category!
+  "Fails with NOT_FOUND when no category has that id, or CONFLICT when the new name is taken."
+  updateCategory(id: Int!, input: UpdateCategoryInput!): Category!
+  "Deletes a category. Its tasks and templates are kept, without a category."
+  deleteCategory(id: Int!): Category!
+}

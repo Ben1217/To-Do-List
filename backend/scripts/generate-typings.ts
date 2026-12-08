@@ -10,8 +10,11 @@ void definitionsFactory.generate({
   typePaths: ['./src/**/*.graphql'],
   path: join(process.cwd(), 'src/graphql.ts'),
   outputAs: 'interface',
+  // String unions match the text Prisma stores for these columns.
+  enumsAsTypes: true,
   defaultScalarType: 'unknown',
   customScalarTypeMapping: {
     DateTime: 'Date',
+    LocalDate: 'string',
   },
 });

@@ -1,10 +1,5 @@
-import { TodoApp } from "@/components/TodoApp";
-import styles from "./page.module.css";
+import { DashboardView } from "@/components/views/DashboardView";
 
-export default function Home() {
-  return (
-    <main className={styles.main}>
-      <TodoApp />
-    </main>
-  );
+export default function DashboardPage() {
+  return <DashboardView />;
 }
